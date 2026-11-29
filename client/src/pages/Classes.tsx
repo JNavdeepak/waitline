@@ -35,7 +35,7 @@ export default function Classes() {
                   <Link className="btn btn-ghost btn-sm" to={`/waitlist?classId=${c.id}`}>Waitlist</Link>
                   {c.status === "SEAT_OPEN" && <button className="btn btn-sm" onClick={() => setNotify(c.id)}>Notify</button>}
                   {import.meta.env.DEV && c.status !== "CANCELLED" && c.booked > 0 && (
-                    <button className="btn btn-ghost btn-sm" title="Dev only: simulate a cancellation" disabled={release.isPending} onClick={() => release.mutate(c.id)}>Release seat</button>
+                    <button className="btn btn-ghost btn-sm" title="Dev only: simulate a cancellation" aria-busy={release.isPending} disabled={release.isPending} onClick={() => release.mutate(c.id)}>{release.isPending ? "Releasing…" : "Release seat"}</button>
                   )}
                 </Td>
               </tr>

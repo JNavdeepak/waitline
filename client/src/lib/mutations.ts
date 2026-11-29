@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../components/Toast";
+import { logSuccessfulInteraction } from "./analytics";
 import { api } from "./api";
 import type { ClassDto, JobDto, SmsDto } from "./types";
 
@@ -9,7 +10,12 @@ function useAction<V, R>(fn: (v: V) => Promise<R>, onOk: (r: R, v: V) => string,
   const { toast } = useToast();
   return useMutation({
     mutationFn: fn,
-    onSuccess: (r, v) => { toast(onOk(r, v), kind(r)); void qc.invalidateQueries(); },
+    onSuccess: (r, v) => {
+      const resultKind = kind(r);
+      toast(onOk(r, v), resultKind);
+      logSuccessfulInteraction(resultKind === "success");
+      void qc.invalidateQueries();
+    },
     onError: (e: Error) => toast(e.message, "error"),
   });
 }

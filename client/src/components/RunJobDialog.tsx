@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../lib/api";
 import { fmtSchedule } from "../lib/format";
 import { useRunJob } from "../lib/mutations";
@@ -10,7 +10,12 @@ export function RunJobDialog({ open, onClose, classId: preset }: { open: boolean
   const classes = useQuery({ queryKey: ["classes"], queryFn: () => api.get<{ data: ClassDto[] }>("/classes").then((r) => r.data), enabled: open });
   const [classId, setClassId] = useState(preset ?? "");
   const run = useRunJob();
-  const go = () => run.mutate(classId || undefined, { onSettled: onClose });
+  const submitting = useRef(false);
+  const go = () => {
+    if (submitting.current || run.isPending) return;
+    submitting.current = true;
+    run.mutate(classId || undefined, { onSettled: () => { submitting.current = false; onClose(); } });
+  };
 
   return (
     <Modal open={open} onClose={onClose} title="Run notification job"
@@ -23,6 +28,8 @@ export function RunJobDialog({ open, onClose, classId: preset }: { open: boolean
             <option value="">All classes with open seats</option>
             {classes.data?.filter((c) => c.status === "SEAT_OPEN").map((c) => <option key={c.id} value={c.id}>{c.name} · {fmtSchedule(c.startsAt)}</option>)}
           </select>
+          {classes.isPending && <p role="status" className="mt-2 text-xs text-mute">Loading classes…</p>}
+          {classes.isError && <p role="alert" className="mt-2 text-xs text-danger">{classes.error.message} <button type="button" className="underline" onClick={() => void classes.refetch()}>Try again</button></p>}
         </div>
       </div>
     </Modal>

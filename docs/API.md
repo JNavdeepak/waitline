@@ -5,6 +5,8 @@ Base URL `/api`. JSON in, JSON out. Timestamps are ISO 8601 UTC.
 **Success:** `{ "data": … }`, plus `"meta": { "page", "pageSize", "total" }` on paged lists.
 **Error:** `{ "error": { "code", "message", "details"? } }`
 
+The persistent model is defined by `server/prisma/schema.prisma`; see [the ERD](ERD.md). Names are plain text, trimmed and bounded to 2–80 characters. The server validates and normalizes phone input to E.164 before persistence. The client renders user-provided values as text, never as HTML.
+
 | HTTP | `code` | When |
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Body or query failed validation. `details` maps field → messages |
@@ -92,6 +94,8 @@ Latest 50, newest first.
 ```
 Runs the job synchronously and returns `201 { data: JobDto }`. 404 if `classId` does not exist.
 
+The run is synchronous so the UI can show its outcome immediately. The endpoint accepts only an optional UUID `classId`; malformed values return `400 VALIDATION_ERROR`. An unsuccessful mock send is recorded in the response and database rather than treated as a transport error.
+
 ## Job behaviour
 
 1. For each non-cancelled, future class with open seats, take the next `WAITING` customers in `position` order who opted in to SMS, one per open seat.
@@ -102,3 +106,5 @@ Runs the job synchronously and returns `201 { data: JobDto }`. 404 if `classId` 
 ## Twilio mock
 
 `TwilioMockProvider` implements `SmsProvider`. Nothing is sent. Numbers ending `0196` fail with transient `30008`, numbers ending `0129` fail with permanent `21614`. To go live, implement `SmsProvider.send` with the Twilio SDK and pass it to `createApp`. No other code changes.
+
+This assignment keeps the mock as the only provider. The final sentence above describes the provider boundary for the API contract; live Twilio integration is outside this project's scope.

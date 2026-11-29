@@ -9,6 +9,7 @@ import { PageHeader } from "../components/Table";
 import { api } from "../lib/api";
 import { cx, fmtSchedule, fmtTime } from "../lib/format";
 import { useRetrySms } from "../lib/mutations";
+import { EMPTY_STATE_MESSAGE } from "../lib/uiMessages";
 import type { DashboardDto } from "../lib/types";
 
 export default function Dashboard() {
@@ -33,21 +34,21 @@ export default function Dashboard() {
           ];
           return (
             <>
-              <dl className="grid grid-cols-3 overflow-hidden rounded-md border border-line bg-surface lg:grid-cols-5">
+              <div className="grid grid-cols-3 overflow-hidden rounded-md border border-line bg-surface lg:grid-cols-5">
                 {kpis.map((k) => (
                   <Link key={k.label} to={k.to} className={cx("relative block border-r border-line px-u pb-u pt-5 last:border-r-0 hover:text-accent", k.bad && "bg-danger/5")}>
                     <span aria-hidden className={cx("absolute inset-x-0 top-0 h-[3px]", k.bar)} />
-                    <dt className="text-[13px] text-mute">{k.label}</dt>
-                    <dd className={cx("my-1 font-serif text-[34px] leading-tight tracking-tight", k.bad && "text-danger")}>{k.value}</dd>
-                    <dd className="text-xs text-mute">{k.note}</dd>
+                    <span className="text-[13px] text-mute">{k.label}</span>
+                    <span className={cx("my-1 block font-serif text-[34px] leading-tight tracking-tight", k.bad && "text-danger")}>{k.value}</span>
+                    <span className="block text-xs text-mute">{k.note}</span>
                   </Link>
                 ))}
-              </dl>
+              </div>
 
               <div className="grid gap-w lg:grid-cols-[2fr_1fr]">
                 <section className="card">
                   <h2 className="border-b border-line px-u py-3 text-sm font-semibold">Seats open now</h2>
-                  {openClasses.length === 0 && <p className="p-u text-mute">Every seat is booked.</p>}
+                  {openClasses.length === 0 && <p className="p-u text-mute">{EMPTY_STATE_MESSAGE}. Every seat is booked.</p>}
                   {openClasses.map((c) => (
                     <div key={c.id} className="grid grid-cols-[1.5fr_1fr_auto] items-center gap-u border-b border-line px-u py-3 last:border-0">
                       <span className="font-medium">{c.name}<small className="block text-xs font-normal text-mute">{fmtSchedule(c.startsAt)}</small></span>
@@ -60,7 +61,7 @@ export default function Dashboard() {
                 <section className="card">
                   <div className="flex items-center justify-between border-b border-line px-u py-3"><h2 className="text-sm font-semibold">Notification job overview</h2></div>
                   <div role="img" aria-label="Last job runs" className="flex h-16 items-end gap-0.5 p-u">
-                    {jobOverview.recent.length === 0 && <span className="text-mute">No runs yet</span>}
+                    {jobOverview.recent.length === 0 && <span className="text-mute">{EMPTY_STATE_MESSAGE}. No runs yet.</span>}
                     {jobOverview.recent.map((j, i) => <i key={j.id} style={{ height: 28 + ((i * 37) % 36) }} className={cx("min-w-1 flex-1", j.status === "FAILED" ? "bg-danger" : "bg-accent")} />)}
                   </div>
                   <div className="grid grid-cols-2 border-t border-line">
@@ -73,16 +74,16 @@ export default function Dashboard() {
               <div className="grid gap-w lg:grid-cols-2">
                 <section className="card">
                   <h2 className="border-b border-line px-u py-3 text-sm font-semibold">Recent activity</h2>
-                  <ul>{recentActivity.map((a, i) => <li key={i} className="flex gap-u border-b border-line px-u py-3 last:border-0"><time className="w-16 flex-none font-mono text-xs text-mute">{fmtTime(a.at)}</time>{a.text}</li>)}</ul>
+                  <ul>{recentActivity.length === 0 ? <li className="px-u py-3 text-mute">{EMPTY_STATE_MESSAGE}. No recent activity.</li> : recentActivity.map((a, i) => <li key={i} className="flex gap-u border-b border-line px-u py-3 last:border-0"><time className="w-16 flex-none font-mono text-xs text-mute">{fmtTime(a.at)}</time>{a.text}</li>)}</ul>
                 </section>
                 <section className="card">
                   <h2 className="border-b border-line px-u py-3 text-sm font-semibold">Needs attention</h2>
-                  {failedNotifications.length === 0 && <p className="p-u text-mute">No failed messages.</p>}
+                  {failedNotifications.length === 0 && <p className="p-u text-mute">{EMPTY_STATE_MESSAGE}. No failed messages.</p>}
                   <ul>{failedNotifications.map((s) => (
                     <li key={s.id} className="flex items-center gap-u border-b border-line px-u py-3 last:border-0">
                       <span className="flex-1"><span className="font-mono text-xs">{s.to}</span><small className="block text-xs text-mute">{s.lastError}</small></span>
                       <Badge status={s.status} />
-                      <button className="btn btn-ghost btn-sm" disabled={retry.isPending} onClick={() => retry.mutate(s.id)}>Retry</button>
+                      <button className="btn btn-ghost btn-sm" aria-busy={retry.isPending} disabled={retry.isPending} onClick={() => retry.mutate(s.id)}>{retry.isPending ? "Retrying…" : "Retry"}</button>
                     </li>
                   ))}</ul>
                 </section>

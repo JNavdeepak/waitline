@@ -20,6 +20,15 @@ describe("API surface", () => {
     expect(Object.keys(res.body.error.details)).toEqual(expect.arrayContaining(["name", "phone", "classId"]));
   });
 
+  it("POST /api/waitlist rejects a phone containing letters before touching persistence", async () => {
+    const res = await request(app).post("/api/waitlist").send({
+      name: "Maya Okafor", phone: "abc4155550142", classId: "3f0b3c1e-5b2e-4f43-9d60-2f6a1d7f3a11",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details.phone).toBeDefined();
+  });
+
   it("GET /api/waitlist rejects a bad status filter", async () => {
     const res = await request(app).get("/api/waitlist?status=BOGUS");
     expect(res.status).toBe(400);

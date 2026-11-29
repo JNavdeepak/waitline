@@ -42,7 +42,7 @@ export default function Notifications() {
           </Table>
         )}
       </QueryState>
-      <ConfirmDialog open={!!target} title="Retry failed notification?" confirmLabel="Retry SMS" busy={retry.isPending}
+      <ConfirmDialog open={!!target} title="Retry failed notification?" confirmLabel="Retry SMS" busyLabel="Retrying…" busy={retry.isPending}
         body={`Resend the message to ${target?.to} through the Twilio mock. This counts as another attempt.`}
         onClose={() => setTarget(undefined)} onConfirm={() => target && retry.mutate(target.id, { onSettled: () => setTarget(undefined) })} />
     </>

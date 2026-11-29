@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { normalizePhone } from "./phone";
+import { sanitizeText } from "./sanitize";
 
 export const addWaitlistSchema = z.object({
-  name: z.string().trim().min(2, "Enter the customer's full name").max(80),
+  name: z.string().transform((value) => sanitizeText(value).trim()).pipe(z.string().min(2, "Enter the customer's full name").max(80)),
   phone: z
     .string()
     .refine((p) => normalizePhone(p) !== null, "Enter a valid phone number, e.g. +1 415 555 0142")
