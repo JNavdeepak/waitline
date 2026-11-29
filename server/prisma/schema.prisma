@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WaitlistStatus {
+  WAITING
+  NOTIFIED
+  CLAIMED
+  EXPIRED
+  REMOVED
+}
+
+enum SmsStatus {
+  QUEUED
+  DELIVERED
+  FAILED
+}
+
+enum JobStatus {
+  SCHEDULED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum JobTrigger {
+  MANUAL
+  SCHEDULED
+}
+
+model FitnessClass {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  startsAt  DateTime
+  capacity  Int
+  booked    Int      @default(0)
+  cancelled Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  waitlist WaitlistEntry[]
+  jobs     NotificationJob[]
+
+  @@index([startsAt])
+  @@map("classes")
+}
+
+model Customer {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  phone     String   @unique // E.164, e.g. +14155550142
+  smsOptIn  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  entries WaitlistEntry[]
+
+  @@map("customers")
+}
+
+model WaitlistEntry {
+  id         String         @id @default(uuid()) @db.Uuid
+  classId    String         @db.Uuid
+  customerId String         @db.Uuid
+  position   Int
+  status     WaitlistStatus @default(WAITING)
+  joinedAt   DateTime       @default(now())
+  notifiedAt DateTime?
+
+  class         FitnessClass      @relation(fields: [classId], references: [id], onDelete: Cascade)
+  customer      Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  notifications SmsNotification[]
+
+  @@unique([classId, customerId])
+  @@index([classId, status, position])
+  @@map("waitlist_entries")
+}
+
+model NotificationJob {
+  id           String     @id @default(uuid()) @db.Uuid
+  number       Int        @unique @default(autoincrement())
+  classId      String?    @db.Uuid
+  trigger      JobTrigger
+  status       JobStatus  @default(SCHEDULED)
+  startedAt    DateTime   @default(now())
+  finishedAt   DateTime?
+  sent         Int        @default(0)
+  failed       Int        @default(0)
+  retryCount   Int        @default(0)
+  errorDetails String?
+
+  class         FitnessClass?     @relation(fields: [classId], references: [id], onDelete: SetNull)
+  notifications SmsNotification[]
+
+  @@index([startedAt])
+  @@map("notification_jobs")
+}
+
+model SmsNotification {
+  id          String    @id @default(uuid()) @db.Uuid
+  jobId       String?   @db.Uuid
+  entryId     String    @db.Uuid
+  toPhone     String
+  body        String
+  status      SmsStatus @default(QUEUED)
+  attempts    Int       @default(0)
+  lastError   String?
+  providerSid String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  job   NotificationJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  entry WaitlistEntry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("sms_notifications")
+}

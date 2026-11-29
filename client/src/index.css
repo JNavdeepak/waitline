@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 247 247 245; --surface: 255 255 255; --ink: 10 10 10; --mute: 107 107 102;
+  --line: 227 227 223; --soft: 238 238 234;
+  --accent: 31 79 209; --ok: 19 121 74; --warn: 163 90 0; --danger: 194 53 43;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 10 10 10; --surface: 20 20 20; --ink: 245 245 245; --mute: 154 154 154;
+    --line: 46 46 46; --soft: 30 30 30;
+    --accent: 122 162 255; --ok: 76 195 138; --warn: 240 168 74; --danger: 255 122 110;
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-bg font-sans text-sm text-ink antialiased; }
+  h1, h2 { @apply font-serif font-medium; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-accent; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded border border-ink bg-ink px-3 py-2 text-[13px] font-medium text-bg transition-colors hover:border-accent hover:bg-accent hover:text-surface disabled:pointer-events-none disabled:opacity-40; }
+  .btn-ghost { @apply border-line bg-transparent text-ink hover:border-accent hover:bg-accent/10 hover:text-accent; }
+  .btn-sm { @apply px-3 py-1 text-xs; }
+  .field { @apply w-full rounded border border-line bg-surface px-3 py-2 text-ink placeholder:text-mute focus:border-accent; }
+  .field[aria-invalid="true"] { @apply border-2 border-danger; }
+  .card { @apply rounded-md border border-line bg-surface; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
